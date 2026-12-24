@@ -9,10 +9,8 @@ The page's text stays plain Urdu: copying, searching and screen readers see `Ù…Ø
 
 ## Use
 
-Not on npm yet. Install it from GitHub:
-
 ```bash
-npm install github:ishqDehlvi/urdu-kashida
+npm install urdu-kashida
 ```
 
 ```js
