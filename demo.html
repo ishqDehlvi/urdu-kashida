@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ur" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Urdu kashida</title>
+<link rel="stylesheet" href="style.css">
+<style>
+body { margin: 0; padding: 28px clamp(16px, 5vw, 72px) 64px; background: #fff; color: #16181d; }
+form, h2.note { font: 15px/1.5 system-ui, sans-serif; direction: ltr; text-align: left; }
+form { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: center; margin-bottom: 20px; }
+form label { display: flex; gap: 8px; align-items: center; }
+form input[type=text] { font: 20px/2 "Urdu Kashida Nastaliq"; direction: rtl; width: min(340px, 70vw); padding: 0 12px; border: 1px solid #b9bdc7; border-radius: 6px; }
+h2.note { color: #565b66; font-weight: 400; margin: 28px 0 0; border-top: 1px solid #e3e5ea; padding-top: 12px; }
+h1 { font-size: clamp(36px, 7vw, 72px); margin: 0; }
+.sher { font-size: clamp(21px, 3.6vw, 34px); width: fit-content; }
+.sher p { margin: 0; }
+.sher + .sher { margin-top: 20px; }
+</style>
+<form>
+  <label><input type="checkbox" id="on" checked> Kashida</label>
+  <label>Longest <input type="range" id="max" min="1" max="5" value="3"></label>
+  <label>Your text <input type="text" id="text" value="دوست کی محبت"></label>
+</form>
+<h1 id="title" data-kashida></h1>
+<h2 class="note">Shers: the two lines are brought closer in length</h2>
+<div class="sher" data-kashida="match"><p>سادگی و پرکاری، بے خودی و ہشیاری</p><p>حسن کو تغافل میں جرأت آزما پایا</p></div>
+<div class="sher" data-kashida="match"><p>لے گئے خاک میں ہم داغِ تمنائے نشاط</p><p>تو ہو اور آپ بہ صد رنگِ گلستاں ہونا</p></div>
+<div class="sher" data-kashida="match"><p>یہ غزل اپنی، مجھے جی سے پسند آتی ہے آپ</p><p>ہے ردیف شعر میں غالب! ز بس تکرارِ دوست</p></div>
+<div class="sher" data-kashida="match"><p>عشق نے غالبؔ نکما کر دیا</p><p>ورنہ ہم بھی آدمی تھے کام کے</p></div>
+<h2 class="note">Single lines</h2>
+<p class="sher" data-kashida>عشق پر زور نہیں ہے یہ وہ آتش غالبؔ</p>
+<p class="sher" data-kashida>بس کہ دشوار ہے ہر کام کا آساں ہونا</p>
+<script type="module">
+import { kashida } from "./src/index.js";
+const $ = (id) => document.getElementById(id);
+let live;
+const show = () => { live?.stop(); live = $("on").checked ? kashida("[data-kashida]", { max: +$("max").value }) : null; };
+const type = () => { title.textContent = $("text").value; };
+document.querySelector("form").addEventListener("submit", (e) => e.preventDefault());
+$("on").addEventListener("change", show); $("max").addEventListener("input", show); $("text").addEventListener("input", type);
+type(); show();
+</script>
+</html>

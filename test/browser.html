@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ur">
+<meta charset="utf-8">
+<title>running</title>
+<link rel="stylesheet" href="../style.css">
+<style>body { margin: 20px; font: 16px system-ui; } #stage { width: 700px; font-size: 32px; } pre { white-space: pre-wrap; }</style>
+<div id="stage"></div>
+<pre id="log"></pre>
+<script type="module">
+import { kashida } from "../src/index.js";
+const stage = document.getElementById("stage");
+const results = [];
+const check = (name, ok, info = "") => results.push({ name, ok: !!ok, info: ok ? "" : String(info) });
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const settle = async () => { await wait(0); await new Promise(requestAnimationFrame); await new Promise(requestAnimationFrame); await wait(30); };
+const words = (el) => [...el.querySelectorAll("kashida-word")];
+const lineCount = (el) => Math.round(el.getBoundingClientRect().height / (parseFloat(getComputedStyle(el).fontSize) * 2.2));
+const put = async (html) => { stage.innerHTML = html; await settle(); return stage.firstElementChild; };
+
+const VERSE = "دل ناداں تجھے ہوا کیا ہے آخر اس درد کی دوا کیا ہے ہم ہیں مشتاق اور وہ بیزار یا الٰہی یہ ماجرا کیا ہے دوست غمخواری میں میری سعی فرمائیں گے کیا زخم کے بھرنے تلک ناخن نہ بڑھ جائیں گے کیا محبت آتش کتاب خاک رنگ حسن";
+try {
+  await document.fonts.load('20px "Urdu Kashida Nastaliq"', "ب");
+  stage.innerHTML = '<h1 data-kashida>دل میں محبت کی آگ ہے</h1>';
+  const live = kashida();
+  await settle();
+  let el = stage.firstElementChild;
+  check("stretches one word", words(el).length === 1, el.innerHTML);
+  check("page text is unchanged", el.textContent === "دل میں محبت کی آگ ہے" && el.innerText.trim() === "دل میں محبت کی آگ ہے", JSON.stringify(el.innerText));
+  const range = document.createRange(); range.selectNodeContents(el);
+  getSelection().removeAllRanges(); getSelection().addRange(range);
+  check("selected text is plain", getSelection().toString().trim() === "دل میں محبت کی آگ ہے", JSON.stringify(getSelection().toString()));
+  getSelection().removeAllRanges();
+
+  // The box must be exactly as wide as the same word with typed tatweels.
+  const off = [];
+  for (const [w, k] of [["محبت", "محبـــت"], ["دوست", "دوســـت"], ["آتش", "آتـــش"], ["خاک", "خاـــک"], ["حسن", "حســـن"], ["کتاب،", "کتاـــب،"]]) {
+    el = await put(`<p data-kashida>${w}</p>`);
+    const box = words(el)[0];
+    const typed = document.createElement("span"); typed.textContent = k; typed.style.cssText = "position:absolute;white-space:nowrap"; el.append(typed);
+    const a = box?.getBoundingClientRect().width, b = typed.getBoundingClientRect().width;
+    if (box?.dataset.k !== k || Math.abs(a - b) > 0.6) off.push([w, box?.dataset.k, a, b]);
+    typed.remove();
+  }
+  check("boxes match typed words", !off.length, JSON.stringify(off));
+
+  // Wrapping: at every width the stretches must not add a line, move a word or overflow.
+  const plain = document.createElement("p"); plain.dataset.kashida = "off"; plain.textContent = VERSE;
+  const badWidths = []; let stretched = 0;
+  el = await put(`<p data-kashida>${VERSE}</p>`); stage.append(plain);
+  for (let w = 180; w <= 900; w += 45) {
+    stage.style.width = w + "px"; await settle();
+    if (lineCount(el) !== lineCount(plain) || el.scrollWidth > el.clientWidth + 1 || el.textContent !== VERSE) badWidths.push(w);
+    stretched += words(el).length;
+    const tops = words(el).map((x) => Math.round(x.getBoundingClientRect().top));
+    if (new Set(tops).size !== tops.length) badWidths.push("two in a line at " + w);
+  }
+  check("never changes the line breaks", !badWidths.length, badWidths.join(", "));
+  check("does stretch at those widths", stretched > 40, stretched);
+  stage.style.width = "700px";
+
+  el = await put(`<p data-kashida="off">محبت اور دوست</p>`);
+  check("off is left alone", !words(el).length);
+  el = await put(`<div data-kashida>اس کی محبت <b data-kashida="off">دوست</b></div>`);
+  check("off works inside", words(el).length === 1 && !el.querySelector("b kashida-word"), el.innerHTML);
+  el = await put(`<p data-kashida style="font-family: serif">دل میں محبت ہے</p>`);
+  check("other fonts are left alone", !words(el).length);
+  el = await put(`<p data-kashida>دل <a href="#x">میں محبت</a> <em>کی</em> آگ</p>`);
+  check("works inside links", el.querySelector("a kashida-word") && el.textContent === "دل میں محبت کی آگ", el.innerHTML);
+  el = await put(`<p data-kashida>مح<b>بت</b></p>`);
+  check("a word split over elements is left alone", !words(el).length, el.innerHTML);
+  el = await put(`<p data-kashida>دل میں محبت<br>یہ ایک کتاب ہے</p>`);
+  check("line breaks give two lines", words(el).length === 2, el.innerHTML);
+  el = await put(`<p data-kashida contenteditable>محبت ہے</p>`);
+  check("editable text is left alone", !words(el).length);
+
+  el = await put(`<p data-kashida>بس کہ دشوار ہے ہر کام کا آساں ہونا</p>`);
+  check("a small word is used when nothing else can stretch", words(el)[0]?.textContent === "بس", el.innerHTML);
+  el = await put(`<p data-kashida>اس کی محبت ہے</p>`);
+  check("a small word is not used otherwise", words(el).length === 1 && words(el)[0].textContent === "محبت", el.innerHTML);
+
+  // Boxes that shrink to fit their text, and boxes with no room.
+  el = await put(`<div style="display:flex"><p data-kashida>دل میں محبت ہے</p></div>`);
+  check("works in a shrink-to-fit box", words(el).length === 1 && lineCount(el.firstElementChild) === 1);
+  el = await put(`<p data-kashida style="white-space:nowrap;width:1px;overflow:hidden">دل میں محبت ہے</p>`);
+  check("no room, no stretch", !words(el).length, el.innerHTML);
+
+  // Verses: the two lines should end up closer in width.
+  const ends = (p) => { const r = document.createRange(); r.selectNodeContents(p); return r.getBoundingClientRect().width; };
+  const SHER = ["یہ دوست میری محبت ہے", "یہ عمر بھر کی محبت کا ایک قصہ ہے"];
+  el = await put(`<div data-kashida="off">${SHER.map((l) => `<p>${l}</p>`).join("")}</div>`);
+  const gap = Math.abs(ends(el.children[0]) - ends(el.children[1]));
+  el = await put(`<div data-kashida="match">${SHER.map((l) => `<p>${l}</p>`).join("")}</div>`);
+  const now = ends(el.children[1]) - ends(el.children[0]);
+  check("match brings lines closer", now < gap && now > -2 && words(el).length > 0 && !el.children[1].querySelector("kashida-word"), `${gap} -> ${now} ${el.innerHTML}`);
+
+  // Pages that change.
+  el = await put(`<p data-kashida>دل میں محبت ہے</p>`);
+  const own = el.firstChild;
+  own.nodeValue = "یہ ایک کتاب ہے"; await settle();
+  check("a framework can update its text node", el.textContent === "یہ ایک کتاب ہے" && words(el).length === 1, el.innerHTML);
+  own.nodeValue = ""; await settle();
+  check("a framework can empty its text node", el.textContent === "", el.innerHTML);
+  own.nodeValue = "دل میں محبت ہے"; await settle();
+  el.removeChild(own); await settle();
+  check("a framework can remove its text node", el.textContent === "", el.innerHTML);
+  el.textContent = "دوست"; await settle();
+  check("replaced text is stretched again", words(el).length === 1 && el.textContent === "دوست");
+  el = await put(`<p>دل میں محبت ہے</p>`);
+  check("no attribute, no change", !words(el).length);
+  el.dataset.kashida = ""; await settle();
+  check("adding the attribute works", words(el).length === 1);
+  el.removeAttribute("data-kashida"); await settle();
+  check("removing the attribute undoes it", el.innerHTML === "دل میں محبت ہے", el.innerHTML);
+  const loose = document.createElement("h2"); loose.dataset.kashida = ""; loose.textContent = "محبت"; stage.append(loose); await settle();
+  check("new elements are picked up", words(loose).length === 1);
+  const copy = loose.cloneNode(true); stage.append(copy); await settle();
+  check("copied elements stay right", copy.textContent === "محبت" && words(copy).length === 1, copy.innerHTML);
+
+  // Nothing should keep running once the page is still.
+  let edits = 0; const spy = new MutationObserver((r) => (edits += r.length)); spy.observe(stage, { subtree: true, childList: true, characterData: true });
+  await wait(300); check("settles", edits === 0, edits); spy.disconnect();
+
+  const second = kashida();
+  await settle(); edits = 0; spy.observe(stage, { subtree: true, childList: true, characterData: true });
+  await wait(300); check("two copies do not fight", edits === 0, edits); spy.disconnect(); second.stop();
+
+  // Many verses at once must not freeze the page.
+  stage.innerHTML = `<div data-kashida="match"><p>یہ دوست میری محبت ہے</p><p>یہ عمر بھر کی محبت کا ایک قصہ ہے</p></div>`.repeat(300);
+  let start = performance.now(); stage.getBoundingClientRect(); // the browser's own work, with or without us
+  const own600 = Math.round(performance.now() - start);
+  let longest = 0, before = performance.now();
+  while (stage.lastElementChild.querySelector("kashida-word") === null && performance.now() - before < 20000) {
+    const t = performance.now(); await new Promise(requestAnimationFrame); longest = Math.max(longest, performance.now() - t);
+  }
+  check("600 lines without a long freeze", longest < 250 && words(stage.lastElementChild).length, `${Math.round(longest)} ms`);
+  window.timing = `600 lines: ${Math.round(performance.now() - before)} ms, longest frame ${Math.round(longest)} ms (first layout by the browser itself: ${own600} ms)`;
+
+  el = await put(`<p data-kashida>دل <a href="#x">میں محبت</a> کی آگ</p>`);
+  live.stop();
+  check("stop() restores the page", el.innerHTML === 'دل <a href="#x">میں محبت</a> کی آگ' && el.childNodes.length === 3, el.innerHTML);
+} catch (e) { check("no errors", false, e.stack || e); }
+stage.innerHTML = "";
+window.results = results;
+const failed = results.filter((r) => !r.ok);
+document.getElementById("log").textContent = results.map((r) => `${r.ok ? "ok  " : "FAIL"} ${r.name} ${r.info}`).join("\n") + "\n" + window.timing;
+document.title = failed.length ? `${failed.length} failed` : `all ${results.length} passed`;
+</script>
+</html>

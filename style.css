@@ -1,0 +1,35 @@
+@font-face {
+  font-family: "Urdu Kashida Nastaliq";
+  src: url("./font/dist/UrduKashidaNastaliq-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+/* :where() has no weight, so any rule of yours wins. */
+:where([data-kashida]) {
+  direction: rtl;
+  font-family: "Urdu Kashida Nastaliq", serif;
+  font-weight: 400;
+  line-height: 2.2;
+}
+
+/* The real word stays in the page, unseen but selectable. The stretched one is drawn over it in one piece. */
+kashida-word {
+  position: relative;
+  display: inline-block;
+  direction: rtl;
+  white-space: nowrap;
+  text-indent: 0;
+  padding-inline-end: var(--kashida);
+  -webkit-text-fill-color: transparent;
+}
+
+kashida-word::before {
+  content: attr(data-k);
+  content: attr(data-k) / ""; /* keeps the drawn copy away from screen readers */
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  pointer-events: none;
+  -webkit-text-fill-color: currentcolor;
+}

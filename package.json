@@ -1,0 +1,19 @@
+{
+  "name": "urdu-kashida",
+  "version": "0.1.0",
+  "description": "Automatic kashida for Urdu Nastaliq text on the web",
+  "keywords": ["urdu", "nastaliq", "kashida", "tatweel", "typography", "font", "arabic script"],
+  "license": "MIT AND OFL-1.1",
+  "repository": { "type": "git", "url": "git+https://github.com/ishqDehlvi/urdu-kashida.git" },
+  "type": "module",
+  "exports": {
+    ".": { "types": "./src/index.d.ts", "default": "./src/index.js" },
+    "./auto": "./src/auto.js",
+    "./style.css": "./style.css",
+    "./package.json": "./package.json"
+  },
+  "types": "./src/index.d.ts",
+  "sideEffects": ["./src/auto.js", "./style.css"],
+  "files": ["src", "style.css", "font/dist/*.woff2", "font/dist/OFL.txt"],
+  "scripts": { "test": "node --test test/*.test.js" }
+}
