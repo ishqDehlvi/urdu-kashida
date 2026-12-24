@@ -67,7 +67,7 @@ python3 -m venv .venv && .venv/bin/pip install fonttools brotli
 .venv/bin/python font/build.py        # builds the font
 python3 font/check.py some-text.json  # compares it with Noto; needs HarfBuzz
 npm test                              # the word-choosing rules
-python3 -m http.server                # then open /demo.html and /test/browser.html
+python3 -m http.server                # then open /demo.html, /test/browser.html and /test/first-visit.html
 ```
 
 `RESEARCH.md` has the sources and decisions.

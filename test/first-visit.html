@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ur">
+<meta charset="utf-8">
+<title>running</title>
+<!-- A page as a new visitor gets it: the font arrives only after the script has started. The other tests load it first. -->
+<link rel="stylesheet" href="../style.css">
+<h1 data-kashida>دوست کی محبت</h1>
+<pre id="log"></pre>
+<script type="module">
+const slow = new URLSearchParams(location.search).get("slow");
+if (slow) await new Promise((r) => setTimeout(r, +slow));
+await import("../src/auto.js");
+await new Promise((r) => setTimeout(r, 2000));
+const word = document.querySelector("kashida-word");
+document.getElementById("log").textContent = word ? word.dataset.k : "FAIL: nothing was stretched";
+document.title = word ? "all passed" : "1 failed";
+</script>
+</html>
