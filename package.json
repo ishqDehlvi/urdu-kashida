@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "description": "Automatic kashida for Urdu Nastaliq text on the web",
   "keywords": ["urdu", "nastaliq", "kashida", "tatweel", "typography", "font", "arabic script"],
+  "author": "ishqDehlvi",
   "license": "MIT AND OFL-1.1",
   "repository": { "type": "git", "url": "git+https://github.com/ishqDehlvi/urdu-kashida.git" },
   "type": "module",
